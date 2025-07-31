@@ -1,9 +1,14 @@
+/*
+Copyright © 2025 NAME HERE <EMAIL ADDRESS>
+*/
 package main
 
-import "fmt"
-
-
+import (
+	"todo/cmd"
+	"todo/internal/db"
+)
 
 func main() {
-	fmt.Println("test");
+	db.InitDB()
+	cmd.InitiateCli()
 }
