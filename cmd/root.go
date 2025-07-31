@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	taskstatus "todo/internal/models/taskStatus"
 	"todo/internal/models/tasks"
 
 	"github.com/spf13/cobra"
@@ -23,6 +24,8 @@ var rootCmd = &cobra.Command{
 			fmt.Println("2- Add new task: ")
 			fmt.Println("3- Update task: ")
 			fmt.Println("4- Delete task: ")
+			fmt.Println("5- Finish task: ")
+			fmt.Println("6- Get task log: ")
 			fmt.Println("0- Exit: ")
 
 			input, err := reader.ReadString('\n')
@@ -37,7 +40,7 @@ var rootCmd = &cobra.Command{
 			}
 
 			if input == "1" {
-				tasks.GetTodoList()
+				tasks.GetList()
 				continue
 			}
 
@@ -80,7 +83,7 @@ var rootCmd = &cobra.Command{
 				}
 				title = strings.TrimSpace(title)
 
-				err = tasks.UpdateTask(intgerId, title)
+				err = tasks.Update(intgerId, title)
 				if err != nil {
 					fmt.Fprintln(os.Stderr, "Error updating task:", err)
 					continue
@@ -103,12 +106,79 @@ var rootCmd = &cobra.Command{
 					continue
 				}
 
-				err = tasks.DeleteTask(intgerId)
+				err = tasks.Delete(intgerId)
 				if err != nil {
 					fmt.Fprintln(os.Stderr, "Error deleting task:", err)
 					continue
 				}
 				fmt.Println("Task deleted successfully")
+			}
+
+			if input == "5" {
+				fmt.Println("Enter task id: ")
+				id, err := reader.ReadString('\n')
+				if err != nil {
+					fmt.Fprintln(os.Stderr, "Error reading input:", err)
+					continue
+				}
+				stringId := strings.TrimSpace(id)
+
+				intgerId, err := strconv.ParseInt(stringId, 10, 64)
+				if err != nil {
+					fmt.Fprintln(os.Stderr, "Invalid number, please try again.")
+					continue
+				}
+
+				// check if task exists
+				t := &tasks.Task{ID: intgerId}
+				taskExists, err := t.Exists()
+				if err != nil {
+					fmt.Fprintln(os.Stderr, "Error finding task.")
+					continue
+				}
+
+				if !taskExists {
+					fmt.Fprintln(os.Stderr, "Task not found.")
+					continue
+				}
+
+				taskstatus.Finish(intgerId)
+				fmt.Println("Task updated successfully")
+				continue
+
+			}
+
+			if input == "6" {
+				fmt.Println("Enter task id: ")
+				id, err := reader.ReadString('\n')
+				if err != nil {
+					fmt.Fprintln(os.Stderr, "Error reading input:", err)
+					continue
+				}
+				stringId := strings.TrimSpace(id)
+
+				intgerId, err := strconv.ParseInt(stringId, 10, 64)
+				if err != nil {
+					fmt.Fprintln(os.Stderr, "Invalid number, please try again.")
+					continue
+				}
+
+				// check if task exists
+				t := &tasks.Task{ID: intgerId}
+				taskExists, err := t.Exists()
+				if err != nil {
+					fmt.Fprintln(os.Stderr, "Error finding task.")
+					continue
+				}
+
+				if !taskExists {
+					fmt.Fprintln(os.Stderr, "Task not found.")
+					continue
+				}
+
+				taskstatus.GetList(intgerId)
+				continue
+
 			}
 		}
 	},

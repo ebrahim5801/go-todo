@@ -5,7 +5,54 @@ import (
 	"todo/internal/db"
 )
 
-func (t Task) Save() error {
+func All() ([]Task, error) {
+	query := `
+	SELECT t.id, t.title, t.dateTime AS createdAt, l.status
+	FROM tasks AS t
+	JOIN task_logs AS l
+	ON l.task_id = t.id
+	AND l.id = (
+		SELECT MAX(l2.id)
+		FROM task_logs AS l2
+		WHERE l2.task_id = t.id
+	)
+	`
+	rows, err := db.DB.Query(query)
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	var tasks []Task
+
+	for rows.Next() {
+		var task Task
+		err := rows.Scan(&task.ID, &task.Title, &task.DateTime, &task.Status)
+		if err != nil {
+			return nil, err
+		}
+		tasks = append(tasks, task)
+	}
+	return tasks, nil
+}
+
+func (t *Task) Exists() (bool, error) {
+	var id int64
+	err := db.DB.
+		QueryRow("SELECT id FROM tasks WHERE id = ?", t.ID).
+		Scan(&id)
+
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (t *Task) Save() error {
 	taskQuery := `
  	INSERT INTO tasks(title, dateTime)
 	VALUES (?, ?)
@@ -40,7 +87,7 @@ func (t Task) Save() error {
 		return err
 	}
 
-	_, err = stmt.Exec(t.ID, t.Status, t.DateTime)
+	_, err = stmt.Exec(t.ID, 1, t.DateTime)
 	if err != nil {
 		return err
 	}
@@ -48,45 +95,7 @@ func (t Task) Save() error {
 	return err
 }
 
-func All() ([]Task, error) {
-	query := "SELECT * FROM tasks"
-	rows, err := db.DB.Query(query)
-	if err != nil {
-		return nil, err
-	}
-
-	defer rows.Close()
-
-	var tasks []Task
-
-	for rows.Next() {
-		var task Task
-		task.Status = 1
-		err := rows.Scan(&task.ID, &task.Title, &task.DateTime)
-		if err != nil {
-			return nil, err
-		}
-		tasks = append(tasks, task)
-	}
-	return tasks, nil
-}
-
-func (t *Task) Exists() (bool, error) {
-	var id int64
-	err := db.DB.
-		QueryRow("SELECT id FROM tasks WHERE id = ?", t.ID).
-		Scan(&id)
-
-	if err == sql.ErrNoRows {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
-func (t Task) Update() error {
+func (t *Task) Update() error {
 	_, err := t.Exists()
 	if err != nil {
 		return err

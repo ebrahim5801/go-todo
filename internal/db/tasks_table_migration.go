@@ -22,7 +22,7 @@ func CreateTaskLogsTable() {
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		task_id INTEGER NOT NULL,
 		status TINYINTEGER NOT NULL,
-		dateTime DATATIME NOT NULL,
+		dateTime DATETIME NOT NULL,
 		FOREIGN KEY(task_id) REFERENCES tasks(id)
 	)
 	`
