@@ -46,6 +46,7 @@ func (t *Task) Exists() (bool, error) {
 	if err == sql.ErrNoRows {
 		return false, nil
 	}
+
 	if err != nil {
 		return false, err
 	}
